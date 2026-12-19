@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="환율지기">
+<meta name="theme-color" content="#0e2f3a">
+<title>환율지기</title>
+<link rel="apple-touch-icon" href="">
+<link rel="icon" href="">
+<style>
+html,body{margin:0;height:100%;background:#0e2f3a;color:#fff;font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
+html.app,html.app body{overflow:hidden;overscroll-behavior:none;background:#f4f1ec}
+.vp{position:fixed;inset:0;visibility:hidden;pointer-events:none}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden}
+/* 앱 화면 상자: 화면 끝까지 채움(홈 화면 앱에서는 layout()이 높이를 실제 화면 높이로 바꿈) */
+.frame{position:fixed;top:0;right:0;bottom:0;left:0;background:#f4f1ec;display:none}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+@media (prefers-color-scheme:dark){html.app,html.app body,.frame{background:#121418}}
+#gate{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center}
+#gate img{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#gate h1{font-size:20px;margin:0}
+#gate p{margin:0;color:#c9d3ee;font-size:14px;max-width:320px}
+#gate form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px}
+#gate input{font-size:16px;padding:12px;border-radius:10px;border:1px solid #2f6474;background:#123a46;color:#fff;min-width:0}
+#gate button{font-size:16px;padding:12px;border-radius:10px;border:0;background:#ffd166;color:#1b1b1b;font-weight:700}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<div id="gate">
+  <img id="gIcon" alt="">
+  <h1 id="gTitle">환율지기</h1>
+  <p id="gMsg">불러오는 중…</p>
+  <form id="gForm" class="hide">
+    <input id="gKey" placeholder="접근 키 (시트 설정 탭 VIEW_KEY 값)" autocomplete="off" autocapitalize="off">
+    <button>열기</button>
+  </form>
+</div>
+<div class="vp" id="vp"></div>
+<div class="frame" id="frame"><iframe id="app" title="환율지기" allow="clipboard-write"></iframe></div>
+<script>
+/* ===== 설정: Apps Script 웹앱 배포 주소(/exec)로 바꿔 주세요 ===== */
+const CONFIG = {
+  EXEC_URL: 'https://script.google.com/macros/s/배포ID/exec'
+};
+
+/* 앱 아이콘 그림 (시작 페이지와 앱 화면이 같이 씀) */
+const APP_GLYPH = {
+  exchange: '<text x="58" y="84" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="700" fill="#fff" text-anchor="middle">$</text><text x="122" y="146" font-family="Arial,Helvetica,sans-serif" font-size="54" font-weight="700" fill="#ffd166" text-anchor="middle">₩</text>' +
+    '<path d="M92 48 H132 L122 38 M132 48 L122 58" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M88 132 H48 L58 122 M48 132 L58 142" stroke="#ffd166" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  won: '<circle cx="90" cy="90" r="60" fill="#fff"/><text x="90" y="114" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="700" fill="var(--c)" text-anchor="middle">₩</text>',
+  dollar: '<circle cx="90" cy="90" r="60" fill="#fff"/><text x="90" y="116" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="var(--c)" text-anchor="middle">$</text>',
+  chart: '<path d="M30 140 H150" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M36 118 L70 86 L98 104 L144 52" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="144" cy="52" r="10" fill="#fff"/>',
+  globe: '<circle cx="90" cy="90" r="58" fill="none" stroke="#fff" stroke-width="9"/><ellipse cx="90" cy="90" rx="24" ry="58" fill="none" stroke="#fff" stroke-width="7"/><path d="M34 70 H146 M34 110 H146" stroke="#fff" stroke-width="7"/><circle cx="138" cy="138" r="24" fill="#ffd166"/><text x="138" y="148" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="700" fill="var(--c)" text-anchor="middle">₩</text>',
+  bell: '<path d="M90 32 C62 32 50 56 50 82 V110 L38 128 H142 L130 110 V82 C130 56 118 32 90 32 Z" fill="#fff"/><circle cx="90" cy="142" r="12" fill="#fff"/><text x="90" y="104" font-family="Arial,Helvetica,sans-serif" font-size="44" font-weight="700" fill="var(--c)" text-anchor="middle">$</text>',
+};
+const APP_ICON_NAMES = { exchange: '환전', won: '원화', dollar: '달러', chart: '그래프', globe: '지구', bell: '알림' };
+function appIconSvg(name, color) {
+  const g = (APP_GLYPH[name] || APP_GLYPH.exchange).replace(/var\(--c\)/g, color);
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="' + color + '"/>' + g + '</svg>';
+}
+const svgDataUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+
+const DEF_APP = { title: '환율지기', icon: 'exchange', color: '#0e4d64', img: '' };
+const $ = s => document.querySelector(s);
+const LS = {
+  get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+};
+
+function pngFromSvg(svg) {                       // 홈 화면 아이콘은 PNG가 안전
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      try { const c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(img, 0, 0, 180, 180); res(c.toDataURL('image/png')); }
+      catch (e) { res(''); }
+    };
+    img.onerror = () => res('');
+    img.src = svgDataUrl(svg);
+  });
+}
+
+function cleanApp(a) {
+  a = a || {};
+  return {
+    title: String(a.title || DEF_APP.title).slice(0, 20),
+    icon: APP_GLYPH[a.icon] ? a.icon : DEF_APP.icon,
+    color: /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : DEF_APP.color,
+    img: /^data:image\/(png|jpeg);base64,/.test(a.img || '') ? a.img : ''
+  };
+}
+
+/* 이름·아이콘 적용: 홈 화면에 추가할 때 이 값이 쓰임 */
+async function applyApp(a, save) {
+  a = cleanApp(a);
+  if (save) LS.set('fxhub_app', JSON.stringify(a));
+  document.title = a.title;
+  $('meta[name="apple-mobile-web-app-title"]').content = a.title.slice(0, 12);
+  $('#gTitle').textContent = a.title;
+  const svg = appIconSvg(a.icon, a.color);
+  $('#gIcon').src = a.img || svgDataUrl(svg);
+  const png = a.img || await pngFromSvg(svg);
+  if (png) document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l => { l.href = png; });
+}
+
+function readKey() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+  return (p.get('k') || '').trim();
+}
+
+/* ── 홈 화면 앱 화면 맞추기 (우리동·KTX 시작 페이지와 같은 방식) ──
+ * iOS 홈 화면 앱(웹 앱으로 열기)에서는
+ *  1) 실행 직후 안전 영역(상태 막대·홈 막대) 값이 0으로 나오거나,
+ *  2) 창 높이가 상태 막대만큼 짧게 계산돼 아래에 빈 띠가 생깁니다(키보드를 열고 닫은 뒤에도).
+ * 그래서 홈 화면 앱일 때는 html·body·앱 상자 높이를 실제 화면 높이(screen)로 잡고,
+ * 0으로 나온 안전 영역은 기기 크기로 짐작해 채웁니다. Safari 탭에서 열면 보정하지 않습니다. */
+function isStandalone() {
+  return navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+}
+function measure() {
+  const cs = getComputedStyle($('#probe'));
+  const rt = Math.round(parseFloat(cs.paddingTop) || 0), rb = Math.round(parseFloat(cs.paddingBottom) || 0);
+  const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+  const portrait = window.innerHeight >= window.innerWidth;
+  const st = isStandalone();
+  let top = rt, bottom = rb;
+  if (st && portrait) {
+    const faceId = sh >= 812;                      // 홈 버튼 없는 아이폰
+    if (top < 20) top = sh >= 852 ? 59 : (faceId ? 47 : 20);  // 다이내믹 아일랜드 59 · 노치 47 · 홈 버튼 20
+    if (bottom < 10 && faceId) bottom = 34;
+  }
+  return { rt, rb, top: Math.min(top, 64), bottom: Math.min(bottom, 34), standalone: st, portrait,
+    full: st ? (portrait ? sh : sw) : 0, ih: window.innerHeight, vv: window.visualViewport ? Math.round(window.visualViewport.height) : 0, sh };
+}
+const insets = () => { const m = measure(); return { top: m.top, bottom: m.bottom }; };
+function keyboardOpen() {
+  return !!(window.visualViewport && window.visualViewport.height < window.innerHeight - 120);
+}
+let frameBox = null, frameWin = null, lastSent = '';
+function layout() {
+  if (!frameBox) return;
+  const m = measure();
+  if (m.standalone && m.full) {
+    const h = Math.max(m.full, window.innerHeight);
+    document.documentElement.style.height = h + 'px';
+    document.body.style.height = h + 'px';
+    frameBox.style.position = 'absolute';
+    frameBox.style.bottom = 'auto';
+    frameBox.style.height = h + 'px';
+  } else {
+    document.documentElement.style.height = document.body.style.height = '';
+    frameBox.style.position = frameBox.style.bottom = frameBox.style.height = '';
+  }
+  if (!keyboardOpen() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
+  send(m);
+}
+/* 키보드를 닫은 뒤 iOS가 줄어든 화면 크기를 그대로 두는 문제: 전체 화면 요소를 한 번 숨겼다 보여 다시 계산 */
+function heal() {
+  const vp = $('#vp');
+  vp.style.display = 'none'; void vp.offsetHeight; vp.style.display = '';
+  if (!keyboardOpen()) window.scrollTo(0, 0);
+  layout();
+}
+function send(m) {
+  if (!frameWin) return;
+  const msg = { fxhub: 'insets', top: m.top, bottom: m.bottom };
+  const key = JSON.stringify(msg);
+  if (key === lastSent) return;
+  lastSent = key;
+  try { frameWin.postMessage(msg, '*'); } catch (e) {}
+}
+
+function fromGoogle(origin) {
+  return /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/.test(origin);
+}
+
+window.addEventListener('message', e => {
+  if (!fromGoogle(e.origin)) return;
+  const d = e.data;
+  if (!d || typeof d !== 'object' || !d.fxhub) return;
+  if (d.fxhub === 'hello') { frameWin = e.source; lastSent = ''; send(measure()); }
+  else if (d.fxhub === 'app') applyApp(d.app, true);
+  else if (d.fxhub === 'blur') setTimeout(heal, 140);
+});
+
+async function refreshApp(key) {                 // 시트에 저장된 이름·아이콘을 다시 받아옴
+  try {
+    const u = CONFIG.EXEC_URL + '?api=app&k=' + encodeURIComponent(key);
+    const r = await fetch(u, { redirect: 'follow' });
+    const j = await r.json();
+    if (j && j.ok) applyApp(j.app, true);
+    else if (j && j.error) showGate(j.error);
+  } catch (e) {}
+}
+
+function showGate(msg) {
+  $('#frame').style.display = 'none';
+  document.documentElement.classList.remove('app');
+  $('#gate').classList.remove('hide');
+  $('#gMsg').textContent = msg;
+  $('#gForm').classList.remove('hide');
+}
+
+function openApp(key) {
+  const m = measure();
+  $('#gate').classList.add('hide');
+  document.documentElement.classList.add('app');
+  frameBox = $('#frame');
+  frameBox.style.display = 'block';
+  const f = $('#app');
+  f.src = CONFIG.EXEC_URL + '?k=' + encodeURIComponent(key) + '&sat=' + m.top + '&sab=' + m.bottom;
+  f.addEventListener('load', () => setTimeout(layout, 50));
+  layout();
+  // 홈 화면 앱은 처음 몇백 ms 동안 값이 0으로 나올 때가 있어 여러 번 다시 잼
+  [300, 1000, 2500].forEach(t => setTimeout(layout, t));
+  ['resize', 'orientationchange', 'pageshow'].forEach(ev => window.addEventListener(ev, () => setTimeout(layout, 80)));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(layout, 80));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(heal, 80); });
+}
+
+function debugBox() {                            // 주소 끝에 &dbg=1 을 붙이면 화면 정보 표시(문제 확인용)
+  if (!/(^|[#&])dbg=1/.test(location.hash)) return;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;top:50%;z-index:9;background:#000c;color:#fff;font:12px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre;pointer-events:none';
+  document.body.appendChild(d);
+  const up = () => { const m = measure(); d.textContent = ['앱모드 ' + m.standalone, '화면 ' + screen.width + 'x' + screen.height, '창 ' + innerWidth + 'x' + innerHeight,
+    '보이는 ' + m.vv, '안전영역 잰값 ' + m.rt + '/' + m.rb + ' → ' + m.top + '/' + m.bottom, '앱 상자 ' + Math.round($('#frame').getBoundingClientRect().height)].join('\n'); };
+  up(); setInterval(up, 1000);
+}
+function boot() {
+  setTimeout(debugBox, 0);
+  let cached = null;
+  try { cached = JSON.parse(LS.get('fxhub_app') || 'null'); } catch (e) {}
+  applyApp(cached || DEF_APP);
+
+  $('#gForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const k = $('#gKey').value.trim();
+    if (!k) return;
+    location.hash = 'k=' + encodeURIComponent(k);
+    LS.set('fxhub_key', k);
+    location.reload();
+  });
+
+  if (/배포ID/.test(CONFIG.EXEC_URL)) return showGate('index.html 위쪽 CONFIG의 EXEC_URL에 Apps Script 웹앱 주소(/exec)를 넣어 주세요.');
+  let key = readKey();
+  if (!key) {                                    // 홈 화면 아이콘이 주소의 # 부분을 잃은 경우
+    key = LS.get('fxhub_key');
+    if (key) history.replaceState(null, '', '#k=' + encodeURIComponent(key));
+  }
+  if (!key) return showGate('접근 키를 넣어 주세요. 한 번 넣으면 이 기기에 기억됩니다.');
+  LS.set('fxhub_key', key);
+  openApp(key);
+  refreshApp(key);
+}
+boot();
+</script>
+</body>
+</html>

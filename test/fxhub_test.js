@@ -1,0 +1,31 @@
+// FxHub.gs(다른 앱용 공통 코드) 시험: 가짜 환율지기 응답으로 환율·환산·보고·키 없음 대비
+const { makeEnv } = require('./gasmock.js');
+const assert = require('assert'); const fs = require('fs'); const path = require('path'); const os = require('os');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fxhubclient-'));
+fs.copyFileSync(path.join(__dirname, '..', 'app', 'FxHub.gs'), path.join(dir, 'Code.gs'));
+let calls = [], down = false;
+const env = makeEnv({ root: dir, responder: (b, k, h, url) => {
+  calls.push(url);
+  if (down) return { code: 500, body: 'error' };
+  const q = Object.fromEntries(new URL(url).searchParams);
+  if (q.k !== 'fx_key') return { body: { ok: false, error: 'key' } };
+  if (q.api === 'rate') return { body: q.cur === 'JPY' ? { ok: true, cur: 'JPY', rate: 9.35, unit: 100, date: '2026-12-18', src: '수출입은행' } : q.cur === 'ARS' ? { ok: true, cur: 'ARS', rate: 1.44, date: '2026-12-18', src: '시장(open.er-api)' } : { ok: true, cur: 'USD', rate: 1453, date: q.date, src: '수출입은행', tts: 1467.5 } };
+  if (q.api === 'usage') return { body: { ok: true, krw: 1200 } };
+  return { body: { ok: false } };
+} });
+ok(env.run("fxHubRate_('USD', new Date())") === null, '속성 없으면 null (기존 방식으로)');
+ok(calls.length === 0, '속성 없으면 호출 안 함');
+env.props.FX_HUB_URL = 'https://script.google.com/macros/s/HUB/exec'; env.props.FX_HUB_KEY = 'fx_key';
+const r = env.run("fxHubRate_('usd', '2026-12-18')");
+ok(r.rate === 1453 && r.src === '환율지기·수출입은행' && r.tts === 1467.5, 'rate');
+env.run("fxHubRate_('USD', '2026-12-18')");
+ok(calls.length === 1, '캐시 사용');
+const c = env.run("fxHubConvert_('ARS', 15000, '2026-12-18', 1.5)");
+ok(c.krw === Math.round(15000 * 1.44 * 1.015) && /ARS 15,000 × 1\.44원 \+ 수수료 1\.5%/.test(c.note), 'convert ' + c.note);
+const j = env.run("fxHubConvert_('JPY', 1200, '2026-12-18', 0)");
+ok(j.krw === Math.round(1200 * 9.35) && /100엔 935원/.test(j.note), 'JPY note ' + j.note);
+ok(env.run("fxHubReportUsage_('거래수첩', '2026-12', 0.84, 31)") === true, 'usage');
+down = true;
+ok(env.run("fxHubRate_('EUR', '2026-12-18')") === null, '환율지기 장애 → null');
+console.log('통과 ' + n + '개');

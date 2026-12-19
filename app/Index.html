@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>환율지기</title>
+<style>
+:root{--bg:#f2f4f3;--card:#fff;--ink:#16211f;--sub:#5d6b68;--line:#dfe5e3;--acc:#0e4d64;--acc2:#e6f0f2;--up:#d6383b;--down:#2563c9;--ok:#178a5b;--warn:#b7791f;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1414;--card:#182020;--ink:#e8eeec;--sub:#9aa9a6;--line:#2a3533;--acc:#5fb3c9;--acc2:#16303a;--up:#ff6b6b;--down:#6aa5ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-top:var(--sat);padding-bottom:calc(64px + var(--sab))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 16px 8px}
+header h1{font-size:19px;margin:0;flex:1;letter-spacing:-.3px}
+header .when{font-size:12px;color:var(--sub)}
+.icon-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;width:38px;height:38px;font-size:17px;display:grid;place-items:center}
+main{padding:0 14px 20px;max-width:640px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:var(--sab)}
+nav button{flex:1;border:0;background:none;color:var(--sub);font-size:11.5px;padding:7px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+.hero .top{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px}
+.hero .big{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}
+.hero .big small{font-size:17px;font-weight:600;margin-left:2px}
+.chg{font-weight:700;font-variant-numeric:tabular-nums}
+.chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--sub)}
+.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--acc2);color:var(--acc);font-weight:700}
+.badge.alarm{background:#fde8e8;color:var(--up)}.badge.alarm.down{background:#e4ecfb;color:var(--down)}
+.meta{font-size:12.5px;color:var(--sub);margin-top:4px}
+.spark{width:100%;height:84px;display:block;margin-top:8px}
+.sparkx{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:2px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:15px}
+.row .nm span{font-size:12px;color:var(--sub)}
+.row .val{text-align:right;font-variant-numeric:tabular-nums}
+.row .val b{display:block;font-size:16px}
+.row .val span{font-size:12.5px}
+h2{font-size:15px;margin:18px 4px 6px;color:var(--sub);font-weight:700}
+.alerts li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.alerts{margin:0;padding:0}.alerts li:first-child{border-top:0}
+.alerts time{color:var(--sub);font-size:12px;margin-right:6px}
+.seg{display:flex;background:var(--acc2);border-radius:12px;padding:3px;gap:3px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 0;font-size:14px;color:var(--acc);font-weight:600}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);color:var(--ink)}
+.chart{width:100%;height:240px;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stats div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--sub)}
+.stats b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+.chk label{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;color:var(--ink)}
+.chk input{width:20px;height:20px}
+.btn{border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:12px 16px;width:100%;margin-top:14px}
+.btn.ghost{background:var(--acc2);color:var(--acc)}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px;margin:0}
+.btn:disabled{opacity:.55}
+.hint{font-size:12.5px;color:var(--sub);margin:6px 2px 0}
+.result{font-size:30px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.warn{background:#fff6e5;border-color:#f3d9a6;color:#7a4e00;font-size:13.5px}
+@media (prefers-color-scheme:dark){.warn{background:#2c2412;border-color:#5a4720;color:#f3d48a}.badge.alarm{background:#3a1d1d}.badge.alarm.down{background:#1b2742}}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-top:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:600;font-size:12px;border-top:0}
+tr.sum td{font-weight:700}
+code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:6px;word-break:break-all}
+.approw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}
+.approw .nm{flex-basis:100%}
+.approw .nm code{display:inline-block;margin-top:3px}
+.approw .btn.sm:first-of-type{margin-left:auto}
+.approw:first-child{border-top:0}
+.approw .nm{min-width:0}
+.approw .nm b{display:block}
+.approw .nm span{font-size:12px;color:var(--sub)}
+.appset .pv{display:flex;align-items:center;gap:12px}
+.appset .pv img{width:64px;height:64px;border-radius:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.appset .pv span{display:block;font-size:12px;color:var(--sub)}
+.icons{display:flex;gap:8px;flex-wrap:wrap}
+.icons button{border:2px solid transparent;background:none;padding:0;border-radius:12px}
+.icons button.on{border-color:var(--acc)}
+.icons img{width:46px;height:46px;border-radius:10px;display:block}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatches button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;padding:2px;background:none}
+.swatches button.on{border-color:var(--ink)}
+.swatches i{display:block;width:100%;height:100%;border-radius:50%}
+#toast{position:fixed;left:50%;bottom:calc(80px + var(--sab));transform:translateX(-50%);background:#1d2725;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
+#toast.on{opacity:1}
+.empty{color:var(--sub);font-size:13.5px;text-align:center;padding:14px 0}
+.src{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">환율지기</h1>
+  <span class="when" id="when"></span>
+  <button class="icon-btn" id="refresh" aria-label="지금 수집">↻</button>
+</header>
+<main>
+  <section class="tab on" id="tab-home"><div class="empty">불러오는 중…</div></section>
+  <section class="tab" id="tab-chart"></section>
+  <section class="tab" id="tab-alert"></section>
+  <section class="tab" id="tab-calc"></section>
+  <section class="tab" id="tab-link"></section>
+</main>
+<nav id="nav">
+  <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
+  <button data-t="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>차트</button>
+  <button data-t="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>알림</button>
+  <button data-t="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>계산</button>
+  <button data-t="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>연계</button>
+</nav>
+<div id="toast"></div>
+<script>
+const KEY = '<?= viewKey ?>';
+const LIVE = typeof google !== 'undefined' && google.script && google.script.run;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const call = (fn, ...args) => LIVE
+  ? new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](KEY, ...args))
+  : Promise.resolve(MOCK_API[fn](...args));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
+
+const NAMES = { USD: '미국 달러', JPY: '일본 엔', CNY: '중국 위안', EUR: '유로', ARS: '아르헨티나 페소' };
+const SHORT = { USD: '달러', JPY: '엔', CNY: '위안', EUR: '유로', ARS: '페소' };
+const UNIT = { USD: 1, JPY: 100, CNY: 1, EUR: 1, ARS: 1 };
+const FLAG = { USD: '🇺🇸', JPY: '🇯🇵', CNY: '🇨🇳', EUR: '🇪🇺', ARS: '🇦🇷' };
+function fmt(v, dec) { return Number(v).toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+function fmtRate(cur, r1) { const v = r1 * (UNIT[cur] || 1); return fmt(v, v >= 100 ? 2 : v >= 10 ? 3 : 4); }
+function pctHtml(p) {
+  if (p == null || !isFinite(p)) return '<span class="chg flat">-</span>';
+  const c = p > 0.005 ? 'up' : p < -0.005 ? 'down' : 'flat';
+  return '<span class="chg ' + c + '">' + (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p).toFixed(2) + '%</span>';
+}
+const unitLbl = c => UNIT[c] === 100 ? '100엔' : '1' + ({ USD: '달러', CNY: '위안', EUR: '유로', ARS: '페소' }[c] || '');
+
+let HOME = null, TAB = 'home';
+
+/* ── 탭 ── */
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  TAB = b.dataset.t;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 'tab-' + TAB));
+  window.scrollTo(0, 0);
+  ({ home: renderHome, chart: loadChart, alert: renderAlert, calc: renderCalc, link: loadLinks })[TAB]();
+});
+$('#refresh').onclick = () => {
+  const b = $('#refresh'); b.disabled = true; b.textContent = '…';
+  call('collectNow').then(h => { HOME = h; renderHome(); toast('최신 환율을 받았습니다'); })
+    .catch(e => toast(e.message || '수집하지 못했습니다')).finally(() => { b.disabled = false; b.textContent = '↻'; });
+};
+
+/* ── 홈 ── */
+function loadHome() { return call('getHome').then(h => { HOME = h; if (TAB === 'home') renderHome(); }).catch(e => { $('#tab-home').innerHTML = '<div class="card warn">' + esc(e.message) + '</div>'; }); }
+
+function heroCard(r, intra, big) {
+  if (!r || !r.rate) return '<div class="card"><b>' + esc(NAMES[r && r.cur] || '') + '</b><div class="empty">아직 수집된 값이 없습니다</div></div>';
+  const live = r.live, base = r.prev;
+  const show = live || r.rate;
+  const pct = live ? r.livePct : r.pct;
+  const th = HOME.settings.threshold;
+  const alarm = pct != null && Math.abs(pct) >= th && HOME.settings.alertCurs.includes(r.cur);
+  return '<div class="card hero"><div class="top">' + FLAG[r.cur] + ' <b style="color:var(--ink)">' + esc(r.name) + '</b> <span>' + unitLbl(r.cur) + '</span>' +
+    (alarm ? ' <span class="badge alarm ' + (pct < 0 ? 'down' : '') + '">급변 ' + (pct > 0 ? '+' : '') + pct.toFixed(2) + '%</span>' : '') + '</div>' +
+    '<div class="big" style="font-size:' + (big ? 38 : 30) + 'px">' + fmtRate(r.cur, show) + '<small>원</small></div>' +
+    '<div>' + pctHtml(pct) + ' <span class="meta">전일 고시 대비</span></div>' +
+    '<div class="meta">' + (live ? '실시간 ' + esc(String(r.liveAt).slice(11)) + ' · ' : '') + '고시 ' + fmtRate(r.cur, r.rate) + '원 (' + esc(r.date.slice(5).replace('-', '/')) + ')' +
+    (r.tts ? ' · 송금 보낼 때 ' + fmtRate(r.cur, r.tts) : '') + '</div>' +
+    (intra && intra.length > 1 ? sparkSvg(r.cur, intra, base, th) : '') + '</div>';
+}
+
+/* 오늘 장중 추이: 전일 고시선(점선) + 급변 기준선(±기준%) */
+function sparkSvg(cur, pts, base, th) {
+  const W = 600, H = 92, u = UNIT[cur];
+  const vs = pts.map(p => p[1]);
+  const lines = base ? [base, base * (1 + th / 100), base * (1 - th / 100)] : [];
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (base) { lo = Math.min(lo, base); hi = Math.max(hi, base); }
+  const pad = (hi - lo) * 0.15 || hi * 0.001; lo -= pad; hi += pad;
+  const X = i => 2 + i / (pts.length - 1) * (W - 4), Y = v => H - 4 - (v - lo) / (hi - lo) * (H - 8);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const last = vs[vs.length - 1];
+  const col = base && last < base ? 'var(--down)' : 'var(--up)';
+  const band = lines.slice(1).filter(v => v >= lo && v <= hi).map(v => '<line x1="0" x2="' + W + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>').join('');
+  return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="오늘 장중 추이">' + band +
+    (base ? '<line x1="0" x2="' + W + '" y1="' + Y(base) + '" y2="' + Y(base) + '" stroke="var(--sub)" stroke-dasharray="4 4" stroke-width="1"/>' : '') +
+    '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.2" vector-effect="non-scaling-stroke"/>' +
+    '</svg><div class="sparkx"><span>' + esc(pts[0][0]) + '</span><span>점선 전일 고시 · 회색선 ±' + th + '%</span><span>' + esc(pts[pts.length - 1][0]) + '</span></div>';
+}
+
+function renderHome() {
+  if (!HOME) return;
+  const h = HOME, rs = h.summary.rates, by = {};
+  rs.forEach(r => by[r.cur] = r);
+  $('#title').textContent = (h.app && h.app.title) || $('#title').textContent;
+  const st = h.status, warns = [];
+  if (!st.keys.exim) warns.push('스크립트 속성 KOREAEXIM_API_KEY가 없어 고시 환율을 받지 못합니다');
+  if (!st.keys.td) warns.push('TWELVEDATA_KEY가 없어 장중 급변 감지가 꺼져 있습니다 (고시 기준 알림만 동작)');
+  if (!st.keys.ntfy) warns.push('NTFY_TOPIC이 없어 알림이 가지 않습니다');
+  if (!st.triggers.includes('intradayTick')) warns.push('트리거가 없습니다. 편집기에서 installTriggers를 한 번 실행해 주세요');
+  if (st.days < 60) warns.push('과거 환율이 ' + st.days + '일치뿐입니다. 편집기에서 backfillHistory를 실행하면 1년치를 채웁니다');
+  const others = rs.filter(r => r.cur !== 'USD' && r.cur !== 'JPY');
+  $('#when').textContent = h.intra && h.intra.USD && h.intra.USD.length ? '실시간 ' + h.intra.USD[h.intra.USD.length - 1][0] : '';
+  $('#tab-home').innerHTML =
+    (warns.length ? '<div class="card warn">' + warns.map(esc).join('<br>') + '</div>' : '') +
+    heroCard(by.USD, h.intra && h.intra.USD, true) +
+    (by.JPY ? heroCard(by.JPY, h.intra && h.intra.JPY, false) : '') +
+    (others.length ? '<h2>다른 통화</h2><div class="card">' + others.map(r => '<div class="row"><div style="font-size:24px">' + FLAG[r.cur] + '</div><div class="nm"><b>' + esc(r.name) + '</b><span>' + r.cur + ' · ' + unitLbl(r.cur) +
+      (r.src ? '<span class="src">' + esc(r.src.replace('(open.er-api)', '')) + '</span>' : '') + '</span></div><div class="val"><b>' + (r.rate ? fmtRate(r.cur, r.rate) + '원' : '-') + '</b>' + pctHtml(r.pct) +
+      (r.date && r.date !== h.today ? ' <span class="meta">' + r.date.slice(5).replace('-', '/') + '</span>' : '') + '</div></div>').join('') + '</div>' : '') +
+    '<h2>최근 알림</h2><div class="card">' + (h.alerts.length ? '<ul class="alerts">' + h.alerts.map(a => '<li><time>' + esc(a.t) + '</time><b>' + esc(a.kind) + '</b> ' + esc(a.text) + (a.ok ? '' : ' <span class="chg up">(발송 실패)</span>') + '</li>').join('') + '</ul>' : '<div class="empty">아직 알림이 없습니다. 전일 대비 ±' + h.settings.threshold + '% 이상 움직이면 알려 드려요</div>') + '</div>' +
+    '<p class="hint">고시: 한국수출입은행 매매기준율(영업일 11시 무렵) · 실시간: Twelve Data 10분 간격 · ARS: open.er-api 시장 환율</p>';
+}
+
+/* ── 차트 ── */
+let CH = { cur: 'USD', days: 90 };
+function loadChart() {
+  const w = $('#tab-chart');
+  if (!w.innerHTML) w.innerHTML = '<div class="empty">불러오는 중…</div>';
+  call('getChart', CH.cur, CH.days).then(renderChart).catch(e => w.innerHTML = '<div class="card warn">' + esc(e.message) + '</div>');
+}
+function renderChart(c) {
+  const curs = (HOME && HOME.settings.curs) || ['USD', 'JPY', 'CNY', 'EUR', 'ARS'];
+  const u = c.unit, pts = c.pts;
+  let svg = '<div class="empty">이 기간 값이 없습니다</div>';
+  if (pts.length > 1) {
+    const W = 360, H = 230, L = 4, R = 46, T = 10, B = 22;
+    const vs = pts.map(p => p[1] * u);
+    const tg = c.target || {};
+    const extra = [tg.low, tg.high].filter(v => v > 0);
+    let lo = Math.min(...vs), hi = Math.max(...vs);
+    extra.forEach(v => { if (v > lo - (hi - lo) && v < hi + (hi - lo)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    const pad = (hi - lo) * 0.08 || hi * 0.002; lo -= pad; hi += pad;
+    const X = i => L + i / (pts.length - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    const ticks = []; const stepRaw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(stepRaw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= stepRaw) || stepRaw;
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+    const dec = step < 0.01 ? 4 : step < 1 ? 2 : 0;
+    const d = vs.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+    const area = d + 'L' + X(vs.length - 1).toFixed(1) + ' ' + (H - B) + 'L' + L + ' ' + (H - B) + 'Z';
+    const months = []; let pm = '';
+    pts.forEach((p, i) => { const m = p[0].slice(0, 7); if (m !== pm) { months.push([i, m]); pm = m; } });
+    const every = Math.ceil(months.length / 6);
+    svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(c.name) + ' 환율 추이">' +
+      ticks.map(v => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)"/><text x="' + (W - R + 6) + '" y="' + (Y(v) + 4) + '" font-size="10.5" fill="var(--sub)">' + fmt(v, dec) + '</text>').join('') +
+      months.filter((m, k) => k % every === 0 && m[0] < pts.length - 3).map(m => '<text x="' + X(m[0]) + '" y="' + (H - 6) + '" font-size="10.5" fill="var(--sub)">' + Number(m[1].slice(5)) + '월</text>').join('') +
+      '<path d="' + area + '" fill="var(--acc)" opacity=".08"/><path d="' + d + '" fill="none" stroke="var(--acc)" stroke-width="2"/>' +
+      extra.filter(v => v >= lo && v <= hi).map(v => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--warn)" stroke-dasharray="6 4" stroke-width="1.5"/><text x="' + (L + 4) + '" y="' + (Y(v) - 4) + '" font-size="10.5" fill="var(--warn)">목표 ' + fmt(v, dec) + '</text>').join('') +
+      '<circle cx="' + X(vs.length - 1) + '" cy="' + Y(vs[vs.length - 1]) + '" r="4" fill="var(--acc)"/></svg>';
+  }
+  const first = pts.length ? pts[0][1] : null, last = pts.length ? pts[pts.length - 1][1] : null;
+  const per = first ? (last - first) / first * 100 : null;
+  $('#tab-chart').innerHTML =
+    '<div class="seg" id="cSeg">' + curs.map(k => '<button data-c="' + k + '" class="' + (k === c.cur ? 'on' : '') + '">' + k + '</button>').join('') + '</div>' +
+    '<div class="card"><div class="hero"><div class="top">' + FLAG[c.cur] + ' <b style="color:var(--ink)">' + esc(c.name) + '</b> ' + unitLbl(c.cur) + '</div>' +
+    '<div class="big" style="font-size:30px">' + (last ? fmtRate(c.cur, last) + '<small>원</small>' : '-') + '</div><div>' + pctHtml(per) + ' <span class="meta">' + (c.days === 365 ? '1년' : c.days + '일') + ' 전 대비</span></div></div>' + svg +
+    '<div class="seg" id="dSeg">' + [[30, '1개월'], [90, '3개월'], [365, '1년']].map(x => '<button data-d="' + x[0] + '" class="' + (x[0] === c.days ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
+    '<div class="stats"><div>1년 최고<b>' + (c.hi ? fmtRate(c.cur, c.hi[1]) : '-') + '</b>' + (c.hi ? c.hi[0].slice(2).replace(/-/g, '.') : '') + '</div>' +
+    '<div>1년 최저<b>' + (c.lo ? fmtRate(c.cur, c.lo[1]) : '-') + '</b>' + (c.lo ? c.lo[0].slice(2).replace(/-/g, '.') : '') + '</div>' +
+    '<div>20일 평균<b>' + (c.avg20 ? fmtRate(c.cur, c.avg20) : '-') + '</b>영업일 기준</div></div></div>' +
+    '<p class="hint">일별 고시 환율(수출입은행 매매기준율, ARS는 시장 환율). 점선은 알림 탭의 목표 환율입니다.</p>';
+  $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (b) { CH.cur = b.dataset.c; loadChart(); } };
+  $('#dSeg').onclick = e => { const b = e.target.closest('button'); if (b) { CH.days = Number(b.dataset.d); loadChart(); } };
+}
+
+/* ── 알림 설정 ── */
+function renderAlert() {
+  if (!HOME) return;
+  const s = HOME.settings, t = s.targets || {};
+  const v = x => x == null ? '' : x;
+  const usd = HOME.summary.rates.find(r => r.cur === 'USD'), jpy = HOME.summary.rates.find(r => r.cur === 'JPY');
+  $('#tab-alert').innerHTML =
+    '<div class="card"><b>급변 알림</b><p class="hint" style="margin:2px 0 0">전 영업일 고시 환율(매매기준율)보다 기준 이상 움직이면 바로 알려 드려요. 10분마다 실시간 시세로 확인합니다.</p>' +
+    '<label>알림 통화</label><div class="chk"><label><input type="checkbox" id="aUSD"' + (s.alertCurs.includes('USD') ? ' checked' : '') + '> 🇺🇸 달러</label><label><input type="checkbox" id="aJPY"' + (s.alertCurs.includes('JPY') ? ' checked' : '') + '> 🇯🇵 엔화</label></div>' +
+    '<div class="two"><div><label for="aTh">급변 기준 (전일 대비 %)</label><input id="aTh" inputmode="decimal" value="' + v(s.threshold) + '"></div>' +
+    '<div><label for="aStep">더 움직이면 다시 (%p)</label><input id="aStep" inputmode="decimal" value="' + v(s.step) + '"></div></div>' +
+    '<p class="hint">예: 기준 1.0, 간격 0.5 → 1.0% · 1.5% · 2.0%에서 알림. 다음 날 다시 처음부터.</p></div>' +
+    '<div class="card"><b>목표 환율</b><p class="hint" style="margin:2px 0 0">하한 이하로 내려가거나 상한 이상으로 오르면 한 번 알려 드려요. 비워 두면 꺼집니다.</p>' +
+    '<label>🇺🇸 달러 (원/달러)' + (usd && usd.rate ? ' · 지금 ' + fmtRate('USD', usd.live || usd.rate) : '') + '</label><div class="two"><input id="tUL" inputmode="decimal" placeholder="하한 예: 1380" value="' + v(t.USD && t.USD.low) + '"><input id="tUH" inputmode="decimal" placeholder="상한 예: 1480" value="' + v(t.USD && t.USD.high) + '"></div>' +
+    '<label>🇯🇵 엔화 (원/100엔)' + (jpy && jpy.rate ? ' · 지금 ' + fmtRate('JPY', jpy.live || jpy.rate) : '') + '</label><div class="two"><input id="tJL" inputmode="decimal" placeholder="하한" value="' + v(t.JPY && t.JPY.low) + '"><input id="tJH" inputmode="decimal" placeholder="상한" value="' + v(t.JPY && t.JPY.high) + '"></div></div>' +
+    '<div class="card"><b>그 밖에</b><label for="aQuiet">조용한 시간 (알림을 소리 약하게)</label><input id="aQuiet" placeholder="23:00-07:00" value="' + esc(s.quiet || '') + '">' +
+    '<div class="chk" style="margin-top:12px"><label><input type="checkbox" id="aSum"' + (s.summary ? ' checked' : '') + '> 매일 고시 환율 요약 받기 (11시 30분 무렵)</label></div></div>' +
+    '<button class="btn" id="aSave">저장</button><button class="btn ghost" id="aTest">테스트 알림 보내기</button>';
+  $('#aSave').onclick = e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = '저장 중…';
+    const o = { alertCurs: ['USD', 'JPY'].filter(c => $('#a' + c).checked), threshold: $('#aTh').value, step: $('#aStep').value,
+      targets: { USD: { low: $('#tUL').value.trim(), high: $('#tUH').value.trim() }, JPY: { low: $('#tJL').value.trim(), high: $('#tJH').value.trim() } },
+      quiet: $('#aQuiet').value.trim(), summary: $('#aSum').checked };
+    call('saveAlertSettings', o).then(s2 => { HOME.settings = Object.assign(HOME.settings, s2); toast('저장했습니다'); renderAlert(); })
+      .catch(er => { toast(er.message); b.disabled = false; b.textContent = '저장'; });
+  };
+  $('#aTest').onclick = e => { const b = e.currentTarget; b.disabled = true; call('testAlert').then(() => toast('보냈습니다. 휴대폰을 확인해 주세요')).catch(er => toast(er.message)).finally(() => b.disabled = false); };
+}
+
+/* ── 계산기 ── */
+let CALC = { dir: 'toKrw', cur: 'USD', kind: 'base' };
+function renderCalc() {
+  const curs = (HOME && HOME.settings.curs) || ['USD', 'JPY', 'CNY', 'EUR', 'ARS'];
+  const today = (HOME && HOME.today) || new Date().toISOString().slice(0, 10);
+  const fee = HOME ? HOME.settings.fee : 0;
+  $('#tab-calc').innerHTML =
+    '<div class="seg" id="kDir"><button data-v="toKrw" class="' + (CALC.dir === 'toKrw' ? 'on' : '') + '">외화 → 원화</button><button data-v="toFx" class="' + (CALC.dir === 'toFx' ? 'on' : '') + '">원화 → 외화</button></div>' +
+    '<div class="card"><div class="two"><div><label for="kCur">통화</label><select id="kCur">' + curs.map(c => '<option value="' + c + '"' + (c === CALC.cur ? ' selected' : '') + '>' + FLAG[c] + ' ' + c + ' ' + SHORT[c] + '</option>').join('') + '</select></div>' +
+    '<div><label for="kAmt">' + (CALC.dir === 'toKrw' ? '외화 금액' + (CALC.cur === 'JPY' ? ' (엔)' : '') : '원화 금액') + '</label><input id="kAmt" inputmode="decimal" placeholder="' + (CALC.dir === 'toKrw' ? '예: 20' : '예: 100000') + '"></div></div>' +
+    '<div class="two"><div><label for="kDate">날짜 (결제일)</label><input id="kDate" type="date" value="' + today + '" max="' + today + '"></div>' +
+    '<div><label for="kFee">수수료 (%)</label><input id="kFee" inputmode="decimal" value="' + (fee || '') + '" placeholder="0"></div></div>' +
+    '<label for="kKind">환율 종류</label><select id="kKind"><option value="base">매매기준율</option><option value="tts">송금 보낼 때 (TTS)</option><option value="ttb">송금 받을 때 (TTB)</option></select>' +
+    '<button class="btn" id="kGo">계산</button><div id="kOut"></div></div>' +
+    '<p class="hint">해외 카드 결제는 매매기준율 + 카드사 수수료(보통 1~1.5%)에 가깝습니다. 송금 환율은 수출입은행 고시 통화만 있습니다.</p>';
+  $('#kKind').value = CALC.kind;
+  $('#kDir').onclick = e => { const b = e.target.closest('button'); if (b) { CALC.dir = b.dataset.v; renderCalc(); } };
+  $('#kCur').onchange = e => { CALC.cur = e.target.value; renderCalc(); };
+  $('#kKind').onchange = e => CALC.kind = e.target.value;
+  const go = () => {
+    call('calc', { dir: CALC.dir, cur: $('#kCur').value, amt: $('#kAmt').value, date: $('#kDate').value, fee: $('#kFee').value, kind: $('#kKind').value }).then(r => {
+      $('#kOut').innerHTML = '<div style="margin-top:14px"><div class="meta">' + (r.dir === 'toKrw' ? '원화' : r.cur) + '</div><div class="result">' +
+        (r.dir === 'toKrw' ? fmt(r.krw, 0) + '원' : fmt(r.fx, r.cur === 'JPY' || r.cur === 'ARS' ? 0 : 2) + ' ' + r.cur) + '</div><div class="meta">' + esc(r.note) + (r.exact ? '' : ' · 그날 고시가 없어 직전 값') + '</div></div>';
+    }).catch(e => toast(e.message));
+  };
+  $('#kGo').onclick = go;
+  $('#kAmt').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+}
+
+/* ── 연계 ── */
+let LINKS = null;
+function loadLinks() {
+  const w = $('#tab-link');
+  if (!LINKS) w.innerHTML = '<div class="empty">불러오는 중…</div>';
+  call('getLinks').then(l => { LINKS = l; renderLinks(); }).catch(e => w.innerHTML = '<div class="card warn">' + esc(e.message) + '</div>');
+}
+function renderLinks() {
+  const l = LINKS;
+  const months = [...new Set(l.costs.map(c => c.month))].sort().reverse();
+  const costHtml = months.length ? months.slice(0, 6).map(m => {
+    const rows = l.costs.filter(c => c.month === m).sort((a, b) => b.krw - a.krw);
+    const tu = rows.reduce((t, r) => t + r.usd, 0), tk = rows.reduce((t, r) => t + r.krw, 0);
+    return '<table><tr><th>' + esc(m) + '</th><th>호출</th><th>USD</th><th>원화</th></tr>' +
+      rows.map(r => '<tr><td>' + esc(r.app) + '</td><td>' + (r.calls || '') + '</td><td>$' + fmt(r.usd, 2) + '</td><td>' + fmt(r.krw, 0) + '</td></tr>').join('') +
+      '<tr class="sum"><td>합계</td><td></td><td>$' + fmt(tu, 2) + '</td><td>' + fmt(tk, 0) + '원</td></tr></table><p class="hint" style="margin-bottom:10px">원화 = 그 달 평균 매매기준율(' + (rows[0] && rows[0].rate ? fmt(rows[0].rate, 2) : '-') + '원) 적용</p>';
+  }).join('') : '<div class="empty">아직 보고된 사용량이 없습니다. 각 앱에 FxHub.gs를 넣으면 매일 보고됩니다</div>';
+  const chargeSum = l.charges.reduce((t, c) => t + c.usd, 0), chargeKrw = l.charges.reduce((t, c) => t + (c.krw || 0), 0);
+  $('#tab-link').innerHTML =
+    '<h2>연계 앱 키</h2><div class="card">' + (l.apps.length ? l.apps.map(a => '<div class="approw"><div class="nm"><b>' + esc(a.name) + '</b><span>' + (a.last ? '마지막 호출 ' + esc(a.last) + ' · ' + a.calls + '회' : '아직 호출 없음') + '</span><code>' + esc(a.key) + '</code></div>' +
+      '<button class="btn sm ghost" data-copy="' + esc(a.key) + '">복사</button><button class="btn sm ghost" data-del="' + esc(a.name) + '" aria-label="' + esc(a.name) + ' 삭제">삭제</button></div>').join('') : '<div class="empty">아직 등록한 앱이 없습니다</div>') +
+    '<div class="two" style="margin-top:8px"><input id="nApp" placeholder="앱 이름 (예: 우리집 가계부)"><button class="btn sm" id="addApp" style="height:46px">키 발급</button></div>' +
+    '<p class="hint">각 앱의 Apps Script에 FxHub.gs를 추가하고 스크립트 속성 FX_HUB_URL(아래 주소)·FX_HUB_KEY(위 키)를 넣으면 됩니다.</p>' +
+    '<label>환율지기 웹앱 주소 (FX_HUB_URL)</label><div class="two"><code style="padding:10px">' + esc(l.execUrl || '배포 후 표시') + '</code><button class="btn sm ghost" data-copy="' + esc(l.execUrl) + '">복사</button></div></div>' +
+    '<h2>Claude API 비용 (앱별)</h2><div class="card">' + costHtml + '</div>' +
+    '<h2>크레딧 충전 기록</h2><div class="card">' +
+    '<div class="two"><div><label for="cDate">충전일</label><input id="cDate" type="date" value="' + ((HOME && HOME.today) || '') + '"></div><div><label for="cUsd">충전 (USD)</label><input id="cUsd" inputmode="decimal" placeholder="예: 20"></div></div>' +
+    '<div class="two"><div><label for="cKrw">실제 결제 원화 (선택)</label><input id="cKrw" inputmode="numeric" placeholder="카드 명세서 금액"></div><div><label for="cMemo">메모</label><input id="cMemo" placeholder="선택"></div></div>' +
+    '<button class="btn" id="addCharge">충전 기록</button>' +
+    (l.charges.length ? '<table style="margin-top:12px"><tr><th>날짜</th><th>USD</th><th>환율</th><th>원화</th><th></th></tr>' + l.charges.slice(0, 12).map(c => '<tr><td>' + esc(c.date.slice(2).replace(/-/g, '.')) + '</td><td>$' + fmt(c.usd, 2) + '</td><td>' + (c.rate ? fmt(c.rate, 1) : '') + '</td><td>' + (c.krw ? fmt(c.krw, 0) : '') + '</td><td><button class="btn sm ghost" data-delc="' + esc(c.id) + '" aria-label="삭제">✕</button></td></tr>').join('') +
+      '<tr class="sum"><td>합계</td><td>$' + fmt(chargeSum, 2) + '</td><td>' + (chargeSum ? fmt(chargeKrw / chargeSum, 1) : '') + '</td><td>' + fmt(chargeKrw, 0) + '</td><td></td></tr></table><p class="hint">합계 환율 = 충전 평균 단가(원/달러)</p>' : '') + '</div>' +
+    '<h2>앱 모양</h2><div id="appBox"></div>';
+  const w = $('#tab-link');
+  w.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('복사했습니다')).catch(() => { prompt('복사해 주세요', t); }); });
+  w.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm(b.dataset.del + ' 키를 지울까요? 그 앱은 더 이상 환율지기를 쓰지 못합니다')) call('removeApp', b.dataset.del).then(x => { LINKS = x; renderLinks(); }).catch(e => toast(e.message)); });
+  w.querySelectorAll('[data-delc]').forEach(b => b.onclick = () => { if (confirm('이 충전 기록을 지울까요?')) call('deleteCharge', b.dataset.delc).then(x => { LINKS = x; renderLinks(); }).catch(e => toast(e.message)); });
+  $('#addApp').onclick = () => call('addApp', $('#nApp').value, '').then(x => { LINKS = x; renderLinks(); toast('키를 발급했습니다'); }).catch(e => toast(e.message));
+  $('#addCharge').onclick = () => call('addCharge', { date: $('#cDate').value, usd: $('#cUsd').value, krw: $('#cKrw').value, memo: $('#cMemo').value }).then(x => { LINKS = x; renderLinks(); toast('기록했습니다'); }).catch(e => toast(e.message));
+  renderAppLook();
+}
+
+/* ── 앱 모양 (시작 페이지와 같은 그림) ── */
+const APP_GLYPH = {
+  exchange: '<text x="58" y="84" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="700" fill="#fff" text-anchor="middle">$</text><text x="122" y="146" font-family="Arial,Helvetica,sans-serif" font-size="54" font-weight="700" fill="#ffd166" text-anchor="middle">₩</text>' +
+    '<path d="M92 48 H132 L122 38 M132 48 L122 58" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M88 132 H48 L58 122 M48 132 L58 142" stroke="#ffd166" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  won: '<circle cx="90" cy="90" r="60" fill="#fff"/><text x="90" y="114" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="700" fill="var(--c)" text-anchor="middle">₩</text>',
+  dollar: '<circle cx="90" cy="90" r="60" fill="#fff"/><text x="90" y="116" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="var(--c)" text-anchor="middle">$</text>',
+  chart: '<path d="M30 140 H150" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M36 118 L70 86 L98 104 L144 52" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="144" cy="52" r="10" fill="#fff"/>',
+  globe: '<circle cx="90" cy="90" r="58" fill="none" stroke="#fff" stroke-width="9"/><ellipse cx="90" cy="90" rx="24" ry="58" fill="none" stroke="#fff" stroke-width="7"/><path d="M34 70 H146 M34 110 H146" stroke="#fff" stroke-width="7"/><circle cx="138" cy="138" r="24" fill="#ffd166"/><text x="138" y="148" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="700" fill="var(--c)" text-anchor="middle">₩</text>',
+  bell: '<path d="M90 32 C62 32 50 56 50 82 V110 L38 128 H142 L130 110 V82 C130 56 118 32 90 32 Z" fill="#fff"/><circle cx="90" cy="142" r="12" fill="#fff"/><text x="90" y="104" font-family="Arial,Helvetica,sans-serif" font-size="44" font-weight="700" fill="var(--c)" text-anchor="middle">$</text>',
+};
+const APP_ICON_NAMES = { exchange: '환전', won: '원화', dollar: '달러', chart: '그래프', globe: '지구', bell: '알림' };
+function appIconSvg(name, color) {
+  const g = (APP_GLYPH[name] || APP_GLYPH.exchange).replace(/var\(--c\)/g, color);
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="' + color + '"/>' + g + '</svg>';
+}
+const svgDataUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+const COLORS = ['#0e4d64', '#0b2545', '#13795b', '#b7791f', '#c2410c', '#b91c1c', '#6d28d9', '#27272a'];
+let appDraft = null;
+function renderAppLook() {
+  if (!appDraft) appDraft = Object.assign({ title: '환율지기', icon: 'exchange', color: '#0e4d64', img: '' }, (LINKS && LINKS.app) || {});
+  const d = appDraft, pv = d.img || svgDataUrl(appIconSvg(d.icon, d.color));
+  $('#appBox').innerHTML = '<div class="card appset"><div class="pv"><img id="pvImg" alt="아이콘 미리보기" src="' + esc(pv) + '"><div><b id="pvTitle">' + esc(d.title) + '</b><span>홈 화면에서 이렇게 보입니다</span></div></div>' +
+    '<label for="appTitle">앱 이름 (12자 안팎)</label><input id="appTitle" maxlength="20" value="' + esc(d.title) + '">' +
+    '<label>아이콘</label><div class="icons">' + Object.keys(APP_GLYPH).map(k => '<button type="button" data-i="' + k + '" class="' + (!d.img && d.icon === k ? 'on' : '') + '" aria-label="' + APP_ICON_NAMES[k] + '"><img alt="" src="' + esc(svgDataUrl(appIconSvg(k, d.color))) + '"></button>').join('') + '</div>' +
+    '<label>바탕색</label><div class="swatches">' + COLORS.map(c => '<button type="button" data-c="' + c + '" class="' + (d.color === c ? 'on' : '') + '" aria-label="색 ' + c + '"><i style="background:' + c + '"></i></button>').join('') +
+    '<input type="color" id="appColor" value="' + esc(d.color) + '" aria-label="다른 색 고르기" style="width:52px;height:40px;border:0;background:none;padding:0"></div>' +
+    '<label for="appFile">내 사진으로 (정사각형으로 잘림)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="appFile" accept="image/*" style="max-width:100%">' + (d.img ? '<button type="button" class="btn sm ghost" id="appNoImg">사진 빼기</button>' : '') + '</div>' +
+    '<button type="button" class="btn" id="appSave">앱 모양 저장</button><p class="hint">저장한 뒤 홈 화면의 기존 아이콘을 지우고, 시작 페이지(GitHub 주소)를 Safari에서 열어 다시 추가하면 바뀝니다. iPhone은 이미 추가된 아이콘을 바꾸지 않습니다.</p></div>';
+  const w = $('#appBox');
+  $('#appTitle').oninput = e => { d.title = e.target.value; $('#pvTitle').textContent = d.title; };
+  w.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { d.icon = b.dataset.i; d.img = ''; renderAppLook(); });
+  w.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { d.color = b.dataset.c; renderAppLook(); });
+  $('#appColor').onchange = e => { d.color = e.target.value; renderAppLook(); };
+  $('#appFile').onchange = e => { const f = e.target.files[0]; if (f) imageToIcon(f).then(u => { d.img = u; renderAppLook(); }).catch(() => toast('사진을 읽지 못했습니다')); };
+  if ($('#appNoImg')) $('#appNoImg').onclick = () => { d.img = ''; renderAppLook(); };
+  $('#appSave').onclick = e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = '저장 중…';
+    call('saveApp', { title: d.title.trim(), icon: d.icon, color: d.color, img: d.img }).then(app => {
+      LINKS.app = app; appDraft = null; $('#title').textContent = app.title; renderAppLook(); toast('저장했습니다. 홈 화면 아이콘을 지우고 다시 추가하세요');
+      try { window.top.postMessage({ fxhub: 'app', app: app }, '*'); } catch (er) {}
+    }).catch(err => { b.disabled = false; b.textContent = '앱 모양 저장'; toast(err.message); });
+  };
+}
+function imageToIcon(file) {
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const n = Math.min(img.width, img.height), cv = document.createElement('canvas');
+      cv.width = cv.height = 180;
+      cv.getContext('2d').drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 180, 180);
+      URL.revokeObjectURL(url);
+      let q = .86, u = cv.toDataURL('image/jpeg', q);
+      while (u.length > 45000 && q > .3) { q -= .12; u = cv.toDataURL('image/jpeg', q); }
+      u.length > 45000 ? no(new Error('big')) : ok(u);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('read')); };
+    img.src = url;
+  });
+}
+
+/* ── 홈 화면 앱(시작 페이지) 안전 영역 ── */
+function setInsets(top, bottom) {
+  const r = document.documentElement.style;
+  if (top > 0) r.setProperty('--sat', Math.min(Math.round(top), 64) + 'px');
+  if (bottom > 0) r.setProperty('--sab', Math.min(Math.round(bottom), 34) + 'px');
+}
+if (LIVE && google.script.url && google.script.url.getLocation) {
+  try { google.script.url.getLocation(loc => { const p = (loc && loc.parameter) || {}; setInsets(Number(p.sat), Number(p.sab)); }); } catch (e) {}
+}
+if (window.top !== window) {
+  window.addEventListener('message', e => { const d = e.data; if (d && typeof d === 'object' && d.fxhub === 'insets') setInsets(Number(d.top), Number(d.bottom)); });
+  const hello = () => { try { window.top.postMessage({ fxhub: 'hello' }, '*'); } catch (e) {} };
+  hello(); setTimeout(hello, 800);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { hello(); if (TAB === 'home') loadHome(); } });
+  document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { try { window.top.postMessage({ fxhub: 'blur' }, '*'); } catch (er) {} } });
+}
+
+/* ── 미리보기용 예시 데이터 (Apps Script에서는 쓰지 않음) ── */
+const MOCK_API = (() => {
+  if (LIVE) return {};
+  const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = new Date(); const T = ymd(today);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const base = { USD: 1452.3, JPY: 9.351, CNY: 199.4, EUR: 1521.7, ARS: 1.0123 };
+  const hist = {};
+  Object.keys(base).forEach(c => {
+    const a = []; let v = base[c] * 0.96;
+    for (let i = 365; i >= 1; i--) { const d = new Date(Date.now() - i * 864e5); if ((d.getDay() === 0 || d.getDay() === 6) && c !== 'ARS') continue; v *= 1 + (rnd() - 0.49) * 0.008; a.push([ymd(d), v]); }
+    a.push([T, base[c]]);
+    a[a.length - 2][1] = c === 'USD' ? 1438.1 : c === 'JPY' ? 9.372 : base[c] * 0.998;
+    hist[c] = a;
+  });
+  const intra = { USD: [], JPY: [] };
+  let u = 1438.9, j = 9.37;
+  for (let m = 9 * 60; m <= 15 * 60 + 20; m += 10) { u += (rnd() - 0.35) * 2.6; j += (rnd() - 0.5) * 0.012; const t = pad(Math.floor(m / 60)) + ':' + pad(m % 60); intra.USD.push([t, u]); intra.JPY.push([t, j]); }
+  const settings = { alertCurs: ['USD', 'JPY'], threshold: 1, step: 0.5, targets: { USD: { low: 1400, high: 1480 }, JPY: { low: null, high: null } }, quiet: '23:00-07:00', summary: true, fee: 0, curs: ['USD', 'JPY', 'CNY', 'EUR', 'ARS'] };
+  const rates = Object.keys(base).map(c => {
+    const a = hist[c], cur = a[a.length - 1], prev = a[a.length - 2];
+    const live = intra[c] ? intra[c][intra[c].length - 1][1] : null;
+    return { cur: c, name: NAMES[c], unit: UNIT[c], rate: cur[1], date: cur[0], src: c === 'ARS' ? '시장(open.er-api)' : '수출입은행', ttb: c === 'ARS' ? null : cur[1] * 0.99, tts: c === 'ARS' ? null : cur[1] * 1.01,
+      prev: prev[1], prevDate: prev[0], pct: (cur[1] - prev[1]) / prev[1] * 100, live, liveAt: live ? T + ' 15:20' : null, livePct: live ? (live - prev[1]) / prev[1] * 100 : null };
+  });
+  const links = { apps: [{ name: '우리집 가계부', key: 'fx_3f9a2c81d04e7b6a1c55', last: T + ' 14:02', calls: 38 }, { name: '거래수첩', key: 'fx_a71e0c9d2b4f6e8a0d13', last: T + ' 09:12', calls: 6 }],
+    costs: [{ month: T.slice(0, 7), app: '우리집 가계부', usd: 1.82, calls: 412, rate: 1446.2, krw: 2632 }, { month: T.slice(0, 7), app: '거래수첩', usd: 0.84, calls: 31, rate: 1446.2, krw: 1215 }, { month: T.slice(0, 7), app: 'KTX 출발 알림', usd: 0.12, calls: 9, rate: 1446.2, krw: 174 }],
+    charges: [{ date: '2026-11-03', usd: 20, rate: 1398.5, krw: 28390, memo: '', id: 'a1' }], execUrl: 'https://script.google.com/macros/s/배포ID/exec', app: { title: '환율지기', icon: 'exchange', color: '#0e4d64', img: '' } };
+  return {
+    getHome: () => ({ summary: { today: T, rates }, intra: Object.assign({ day: T }, intra), today: T, settings, app: links.app,
+      alerts: [{ t: T.slice(5) + ' 14:50', kind: '급변', cur: 'USD', text: '미국 달러 급등 +1.02% / 1,452.80원 · 전일 1,438.10원 대비 +14.70원', ok: true }, { t: T.slice(5) + ' 11:32', kind: '매일 요약', cur: '', text: 'USD 1,452.30 (+0.99%) · JPY(100) 935.10 (-0.21%) · CNY 199.40 · EUR 1,521.70 · ARS 1.0123', ok: true }],
+      status: { keys: { exim: true, td: true, ntfy: true }, triggers: ['dailyCollect', 'intradayTick', 'morningTidy'], days: 250, first: '', last: T, backfill: 0 } }),
+    collectNow: () => MOCK_API.getHome(),
+    getChart: (cur, days) => { const from = ymd(new Date(Date.now() - days * 864e5)), a = hist[cur].filter(r => r[0] >= from); let hi = null, lo = null; hist[cur].forEach(r => { if (!hi || r[1] > hi[1]) hi = r; if (!lo || r[1] < lo[1]) lo = r; });
+      return { cur, unit: UNIT[cur], name: NAMES[cur], days, pts: a, hi, lo, avg20: hist[cur].slice(-20).reduce((t, r) => t + r[1], 0) / 20, target: settings.targets[cur] || null }; },
+    saveAlertSettings: o => Object.assign(settings, o),
+    testAlert: () => true,
+    calc: o => { const r = hist[o.cur][hist[o.cur].length - 1][1], a = Number(o.amt) || 0, f = Number(o.fee) || 0;
+      return o.dir === 'toFx' ? { dir: 'toFx', cur: o.cur, fx: a / (r * (1 + f / 100)), note: fmt(a, 0) + '원 ÷ ' + fmtRate(o.cur, r) + '원 · 수출입은행 ' + T.slice(5) + ' 기준', exact: true }
+        : { dir: 'toKrw', cur: o.cur, krw: Math.round(a * r * (1 + f / 100)), note: o.cur + ' ' + a + ' × ' + fmtRate(o.cur, r) + '원' + (f ? ' + 수수료 ' + f + '%' : '') + ' (수출입은행 ' + T.slice(5) + ' 기준)', exact: true }; },
+    getLinks: () => links, addApp: () => links, removeApp: () => links, addCharge: () => links, deleteCharge: () => links, saveApp: a => a,
+  };
+})();
+
+loadHome();
+</script>
+</body>
+</html>
