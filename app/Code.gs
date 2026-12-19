@@ -1,5 +1,5 @@
 /**
- * 환율지기 — Code.gs (v1, 2026-12-19)
+ * 환율지기 — Code.gs (v1.1, 2026-12-20: 위젯용 ?api=widget에 추이 자료 추가)
  * 구글 시트에 붙은 Apps Script. 환율 수집 + 달러·엔화 급변 알림(ntfy) + 다른 앱용 환산 API + 웹앱 화면(Index.html).
  * 시작 페이지(GitHub Pages, web/index.html)로 홈 화면 아이콘·이름을 앱 안 '앱 모양'에서 바꿈 (우리동 앱과 같은 방식).
  *
@@ -690,6 +690,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
  *   ?api=rate&cur=USD&date=20261219&k=앱키        날짜 환율 (date 없으면 오늘)
  *   ?api=convert&cur=ARS&amt=15000&date=..&fee=1.5&kind=base|tts|ttb&k=앱키
  *   ?api=latest&k=앱키                            수집 통화 전체 최신값 + 장중 시세
+ *   ?api=widget&k=VIEW_KEY                        위 내용 + 최근 30영업일·24시간 추이·목표 환율 (Scriptable 위젯)
  *   ?api=usage&app=거래수첩&month=2026-12&usd=0.84&calls=31&k=앱키   Claude 비용 보고
  *   ?k=VIEW_KEY                                   앱 화면
  */
@@ -711,7 +712,8 @@ function doGet(e) {
         const r = convert_(p.cur, p.amt, p.date, p.fee, p.kind);
         return json_(r ? Object.assign({ ok: true }, r) : { ok: false, error: '환율을 찾지 못했습니다: ' + p.cur });
       }
-      if (api === 'latest' || api === 'widget') return json_({ ok: true, data: latestSummary_(s) });
+      if (api === 'latest') return json_({ ok: true, data: latestSummary_(s) });
+      if (api === 'widget') return json_({ ok: true, data: widgetSummary_(s) });
       if (api === 'usage') return json_(Object.assign({ ok: true }, reportUsage_(String(p.app || app).slice(0, 30), String(p.month || ''), p.usd, p.calls)));
       return json_({ ok: false, error: '알 수 없는 api: ' + api });
     } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
@@ -744,6 +746,35 @@ function latestSummary_(s) {
         live: live, liveAt: live ? intra.t : null, livePct: live && liveBase ? round_((live - liveBase[1]) / liveBase[1] * 100, 3) : null };
     }),
   };
+}
+
+/**
+ * 위젯용 요약: latestSummary_ + 통화별 최근 30영업일 기준율(daily), 달러·엔화 최근 24시간 장중(intra, 최대 48점), 목표 환율
+ * 값은 모두 1단위(엔화는 1엔당) — 위젯이 unit을 곱해 표시
+ */
+function widgetSummary_(s) {
+  const out = latestSummary_(s);
+  const idx = dailyIndex_();
+  out.daily = {};
+  s.curs.forEach(function (c) { out.daily[c] = (idx[c] || []).slice(-30).map(function (r) { return r[1]; }); });
+  out.intra = {};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET.INTRA);
+  const n = sh ? sh.getLastRow() - 1 : 0;
+  if (n > 0) {
+    const vals = sh.getRange(Math.max(2, n - 300), 1, Math.min(n, 301), 3).getValues();
+    const lastT = String(vals[vals.length - 1][0]);
+    const cut = Utilities.formatDate(new Date(new Date(lastT.replace(' ', 'T') + ':00+09:00').getTime() - 24 * 3600000), TZ, 'yyyy-MM-dd HH:mm');
+    const by = {};
+    vals.forEach(function (r) { const t = String(r[0]), c = String(r[1]); if (t > cut && INTRA_CURS.indexOf(c) >= 0 && Number(r[2]) > 0) (by[c] = by[c] || []).push(Number(r[2])); });
+    Object.keys(by).forEach(function (c) {
+      const a = by[c], step = Math.max(1, Math.ceil(a.length / 48)), o = [];
+      for (let i = 0; i < a.length; i += step) o.push(a[i]);
+      if (o[o.length - 1] !== a[a.length - 1]) o.push(a[a.length - 1]);
+      out.intra[c] = o;
+    });
+  }
+  out.targets = s.targets;
+  return out;
 }
 
 function lastIntra_() {

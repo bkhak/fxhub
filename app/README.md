@@ -98,3 +98,11 @@ fxHubReportUsage_('우리집 가계부', ym, u.usd, u.calls);
 | `icon/` | 기본 아이콘 PNG |
 | `preview/` | 화면 미리보기 |
 | `test/` | `node test/flow_test.js`, `node test/fxhub_test.js` |
+
+## iPhone 위젯 (Scriptable, v1.1 추가)
+- 파일: `widget/fxhub-widget.js` (미리보기 `widget/widget-preview.png`)
+- Code.gs를 v1.1로 바꾸고 **배포 › 배포 관리 › 새 버전**으로 다시 배포 (`?api=widget`에 30영업일·24시간 추이와 목표 환율이 추가됨)
+- Scriptable 앱 › + › 이 파일 내용 붙여넣기 › 실행 → 웹 앱 주소(…/exec)와 VIEW_KEY 입력 (앱 주소 `…/exec?k=키`를 복사해 두면 자동 채움)
+- 홈 화면 › 위젯 추가 › Scriptable(작게·중간·크게) › 위젯 편집 › Script 선택. Parameter에 `JPY`를 쓰면 엔화가 주인공 (EUR·CNY·ARS도 가능)
+- 잠금 화면(사각·원형·한 줄)도 지원. 위젯을 누르면 GitHub 시작 페이지(`START_PAGE`, 기본 `https://bkhak.github.io/fxhub/`)가 열림 — 주소가 다르면 파일 위쪽 상수만 고치기
+- 시험: `node test/widget_test.js` (가짜 Scriptable, 16개)
