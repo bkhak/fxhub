@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="환율지기">
 <meta name="theme-color" content="#0e2f3a">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>환율지기</title>
 <link rel="apple-touch-icon" href="">
 <link rel="icon" href="">
@@ -48,6 +50,7 @@ html.app,html.app body{overflow:hidden;overscroll-behavior:none;background:#f4f1
 const CONFIG = {
   EXEC_URL: 'https://script.google.com/macros/s/AKfycbwOm2TgScM8suXpjecYu1JunhiU3KOngpgKLF98SQu-6dSE-jSVbyFB_CO6EPuTd5S9/exec'
 };
+const APP_VER = '1.9';                           // app.html을 바꿔 올리면 이 숫자도 바꿉니다
 
 /* 앱 아이콘 그림 (시작 페이지와 앱 화면이 같이 씀) */
 const APP_GLYPH = {
@@ -181,12 +184,15 @@ function fromGoogle(origin) {
 }
 
 window.addEventListener('message', e => {
-  if (!fromGoogle(e.origin)) return;
+  const mine = e.origin === location.origin && e.source === $('#app').contentWindow;   // 같은 저장소의 app.html
+  if (!mine && !fromGoogle(e.origin)) return;
   const d = e.data;
   if (!d || typeof d !== 'object' || !d.fxhub) return;
   if (d.fxhub === 'hello') { frameWin = e.source; lastSent = ''; send(measure()); }
   else if (d.fxhub === 'app') applyApp(d.app, true);
   else if (d.fxhub === 'blur') setTimeout(heal, 140);
+  else if (mine && d.fxhub === 'old') openLegacy();              // Apps Script가 아직 v1.9 전이면 예전처럼 구글 화면을 엶
+  else if (mine && d.fxhub === 'auth') showGate('접근 키가 올바르지 않습니다');
 });
 
 async function refreshApp(key) {                 // 시트에 저장된 이름·아이콘을 다시 받아옴
@@ -207,6 +213,7 @@ function showGate(msg) {
   $('#gForm').classList.remove('hide');
 }
 
+let legacy = false, openLegacy = () => {};
 function openApp(key) {
   const m = measure();
   $('#gate').classList.add('hide');
@@ -214,7 +221,15 @@ function openApp(key) {
   frameBox = $('#frame');
   frameBox.style.display = 'block';
   const f = $('#app');
-  f.src = CONFIG.EXEC_URL + '?k=' + encodeURIComponent(key) + '&sat=' + m.top + '&sab=' + m.bottom;
+  const info = '&sat=' + m.top + '&sab=' + m.bottom;
+  // v1.9: 화면은 이 저장소의 app.html에서 바로 열고, 구글에서는 데이터만 받습니다
+  window.FXHUB = { url: CONFIG.EXEC_URL, key: key };
+  openLegacy = () => {
+    if (legacy) return; legacy = true;
+    f.src = CONFIG.EXEC_URL + '?k=' + encodeURIComponent(key) + info;
+    refreshApp(key);
+  };
+  f.src = 'app.html?v=' + APP_VER + info;
   f.addEventListener('load', () => setTimeout(layout, 50));
   layout();
   // 홈 화면 앱은 처음 몇백 ms 동안 값이 0으로 나올 때가 있어 여러 번 다시 잼
@@ -257,7 +272,6 @@ function boot() {
   if (!key) return showGate('접근 키를 넣어 주세요. 한 번 넣으면 이 기기에 기억됩니다.');
   LS.set('fxhub_key', key);
   openApp(key);
-  refreshApp(key);
 }
 boot();
 </script>
